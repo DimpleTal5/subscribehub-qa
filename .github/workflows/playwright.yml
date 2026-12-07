@@ -1,7 +1,7 @@
 name: Playwright tests
 
 on:
- workflow_dispatch:
+  workflow_dispatch:
     inputs:
       env:
         description: "Environment alias (dev or qa)"
