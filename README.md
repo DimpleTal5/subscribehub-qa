@@ -62,7 +62,3 @@ npm run report              # open the HTML report
 npm run clean:data          # delete leftover QA_AUTO records
 npm run postman             # Newman run (fill postman/dev.postman_environment.json first)
 ```
-
-## AI / MCP
-
-See `docs/MCP_AND_AI.md`. Interview prep: `docs/INTERVIEW_NOTES.md`.
