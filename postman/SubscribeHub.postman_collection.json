@@ -1,0 +1,596 @@
+{
+  "info": {
+    "name": "SubscribeHub - Salesforce REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Billing/marketing-style integration contract tests against the Salesforce REST API. Set accessToken and instanceUrl in the environment (sf org display --target-org dev)."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "01 Query accounts (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('has records array', () => pm.expect(pm.response.json().records).to.be.an('array'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/query?q=SELECT+Id,Name+FROM+Account+LIMIT+5",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "query"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "SELECT+Id,Name+FROM+Account+LIMIT+5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "02 Create account (201)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = Date.now();",
+              "pm.collectionVariables.set('runId', id);",
+              "pm.collectionVariables.set('customerCode', 'PM-' + String(id).slice(-8));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('success true', () => pm.expect(b.success).to.eql(true));",
+              "pm.collectionVariables.set('accountId', b.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Account",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Account"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"QA_AUTO_PM_{{runId}}\",\n  \"Customer_Code__c\": \"{{customerCode}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "03 Duplicate Customer Code rejected (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('DUPLICATE_VALUE', () => pm.expect(pm.response.json()[0].errorCode).to.eql('DUPLICATE_VALUE'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Account",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Account"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"QA_AUTO_PM_DUP\",\n  \"Customer_Code__c\": \"{{customerCode}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "04 Upsert existing by Customer Code (200, created:false)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200 (updated, no duplicate)', () => pm.response.to.have.status(200));",
+              "pm.test('created is false', () => pm.expect(pm.response.json().created).to.eql(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Account/Customer_Code__c/{{customerCode}}",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Account",
+            "Customer_Code__c",
+            "{{customerCode}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Industry\": \"Technology\"\n}"
+        }
+      }
+    },
+    {
+      "name": "05 Upsert new Customer Code (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201 (created)', () => pm.response.to.have.status(201));",
+              "pm.test('created is true', () => pm.expect(pm.response.json().created).to.eql(true));",
+              "pm.collectionVariables.set('upsertedAccountId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Account/Customer_Code__c/NEW-{{runId}}",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Account",
+            "Customer_Code__c",
+            "NEW-{{runId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"QA_AUTO_PM_UPSERT_NEW\"\n}"
+        }
+      }
+    },
+    {
+      "name": "06 Get account (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Industry updated by upsert', () => pm.expect(pm.response.json().Industry).to.eql('Technology'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Account/{{accountId}}",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Account",
+            "{{accountId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "07 Opportunity discount 45% blocked (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "const e = pm.response.json()[0];",
+              "pm.test('validation rule fired', () => pm.expect(e.errorCode).to.eql('FIELD_CUSTOM_VALIDATION_EXCEPTION'));",
+              "pm.test('message is correct', () => pm.expect(e.message).to.include('Discount cannot exceed 40%'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Opportunity",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Opportunity"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"QA_AUTO_PM_OPP\",\n  \"StageName\": \"Prospecting\",\n  \"CloseDate\": \"2030-12-31\",\n  \"AccountId\": \"{{accountId}}\",\n  \"Discount_Percent__c\": 45\n}"
+        }
+      }
+    },
+    {
+      "name": "08 Closed Won without Amount blocked (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('amount message', () => pm.expect(pm.response.json()[0].message).to.include('Amount is required'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Opportunity",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Opportunity"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"QA_AUTO_PM_OPP\",\n  \"StageName\": \"Closed Won\",\n  \"CloseDate\": \"2030-12-31\",\n  \"AccountId\": \"{{accountId}}\"\n}"
+        }
+      }
+    },
+    {
+      "name": "09 Create valid Opportunity (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('oppId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Opportunity",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Opportunity"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"Name\": \"QA_AUTO_PM_OPP\",\n  \"StageName\": \"Prospecting\",\n  \"CloseDate\": \"2030-12-31\",\n  \"AccountId\": \"{{accountId}}\",\n  \"Discount_Percent__c\": 20\n}"
+        }
+      }
+    },
+    {
+      "name": "10 Update Opportunity to Closed Won with Amount (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Opportunity/{{oppId}}",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Opportunity",
+            "{{oppId}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"StageName\": \"Closed Won\",\n  \"Amount\": 5000\n}"
+        }
+      }
+    },
+    {
+      "name": "11 Invalid token rejected (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 401', () => pm.response.to.have.status(401));",
+              "pm.test('INVALID_SESSION_ID', () => pm.expect(pm.response.json()[0].errorCode).to.eql('INVALID_SESSION_ID'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/query?q=SELECT+Id+FROM+Account+LIMIT+1",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "query"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "SELECT+Id+FROM+Account+LIMIT+1"
+            }
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalid_token",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12 Cleanup: delete Opportunity (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Opportunity/{{oppId}}",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Opportunity",
+            "{{oppId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "13 Cleanup: delete Accounts (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status is 204', () => pm.response.to.have.status(204));",
+              "pm.sendRequest({url: pm.variables.get('instanceUrl') + '/services/data/' + pm.variables.get('apiVersion') + '/sobjects/Account/' + pm.collectionVariables.get('upsertedAccountId'), method: 'DELETE', header: {Authorization: 'Bearer ' + pm.variables.get('accessToken')}}, () => {});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{instanceUrl}}/services/data/{{apiVersion}}/sobjects/Account/{{accountId}}",
+          "host": [
+            "{{instanceUrl}}"
+          ],
+          "path": [
+            "services",
+            "data",
+            "{{apiVersion}}",
+            "sobjects",
+            "Account",
+            "{{accountId}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "customerCode",
+      "value": ""
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    },
+    {
+      "key": "upsertedAccountId",
+      "value": ""
+    },
+    {
+      "key": "oppId",
+      "value": ""
+    }
+  ]
+}

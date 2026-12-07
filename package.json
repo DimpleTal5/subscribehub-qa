@@ -1,0 +1,27 @@
+{
+  "name": "subscribehub-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright (JavaScript) UI + API automation framework for Salesforce Sales Cloud",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:e2e": "playwright test --grep @e2e",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "test:headed": "playwright test --project=ui --headed --workers=1",
+    "test:qa": "cross-env ENV=qa playwright test",
+    "report": "playwright show-report",
+    "postman": "newman run postman/SubscribeHub.postman_collection.json -e postman/dev.postman_environment.json",
+    "clean:data": "node scripts/cleanup.js",
+    "sf:deploy": "sf project deploy start --source-dir force-app --target-org dev",
+    "sf:permset": "sf org assign permset --name SubscribeHub_QA --target-org dev"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.5",
+    "newman": "^6.2.1"
+  }
+}

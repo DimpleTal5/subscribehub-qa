@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Closed_Won_Needs_Amount</fullName>
+    <active>true</active>
+    <description>A won deal must have an amount.</description>
+    <errorConditionFormula>AND(ISPICKVAL(StageName, &quot;Closed Won&quot;), OR(ISBLANK(Amount), Amount &lt;= 0))</errorConditionFormula>
+    <errorDisplayField>Amount</errorDisplayField>
+    <errorMessage>Amount is required to close a deal as Won.</errorMessage>
+</ValidationRule>
